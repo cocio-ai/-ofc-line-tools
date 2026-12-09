@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>店舗向けLINE発信ツール（綿谷OFC版）</title>
+    <title>店舗向けLINE発信ツール</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -73,6 +73,13 @@
         .note { font-size: 0.8rem; color: var(--711-red); margin-top: 8px; font-weight: 500;}
         .fixed-location { font-weight: 900; font-size: 1.1rem; color: var(--text-main); padding-left: 4px; display: flex; align-items: center; gap: 4px;}
 
+        .btn-del { position: absolute; top: 10px; right: 10px; background-color: #F1F5F9; color: #7F8C8D; padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+        .btn-del:hover { background-color: #FDECEA; color: var(--711-red); }
+        .btn-del-inline { flex: none; align-self: center; background-color: #F1F5F9; color: #7F8C8D; padding: 10px 12px; font-size: 0.85rem; border-radius: 8px; }
+        .btn-del-inline:hover { background-color: #FDECEA; color: var(--711-red); }
+        .btn-clear { background-color: transparent; border: 2px dashed #CBD5E1; color: var(--text-muted); padding: 14px; font-size: 0.95rem; width: 100%; margin-top: 12px; }
+        .btn-clear:hover { background-color: #F1F5F9; border-color: var(--711-red); color: var(--711-red); }
+
         @media screen and (max-width: 768px) {
             body { padding: 10px 5px; }
             .container { gap: 16px; flex-direction: column; }
@@ -106,9 +113,30 @@
                 </div>
             </div>
 
+            <div class="input-block" style="margin-top: 4px;">
+                <label>👤 あなたの名前（入力すると、この端末に保存されます）</label>
+                <input type="text" id="ofc-name" placeholder="例: 池上">
+                <div id="brand-preview" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;"></div>
+                <label style="margin-top: 14px;">🤫 裏モードの方言</label>
+                <select id="dialect-select">
+                    <option value="mito">茨城（水戸）</option>
+                    <option value="sapporo">北海道（札幌）</option>
+                    <option value="sendai">東北（仙台）</option>
+                    <option value="nagoya">名古屋</option>
+                    <option value="osaka">関西（大阪）</option>
+                    <option value="hakata">博多（福岡）</option>
+                    <option value="naha">沖縄（那覇）</option>
+                </select>
+            </div>
+
             <div class="section-title">① 明日の天気と気温</div>
-            <div class="fixed-location">📍 茨城県 水戸市</div>
+            <div class="flex-inputs">
+                <select id="pref-select"></select>
+                <select id="area-select"><option value="0">地域（取得後に選べます）</option></select>
+            </div>
+            <div class="fixed-location" id="location-label">📍 茨城県</div>
             <button type="button" class="btn-get" onclick="fetchWeather()" style="margin-bottom: 12px;">🌤 天気を自動取得</button>
+            <div id="temp-point-note" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px;"></div>
             <div class="flex-inputs">
                 <input type="text" id="weather-input" placeholder="天気（例: 晴れのち雨）">
                 <input type="text" id="temp-input" placeholder="気温（例: 最高28℃ / 最低20℃）">
@@ -139,6 +167,7 @@
 
             <div id="new-products-container">
                 <div class="input-block product-block">
+                <button type="button" class="btn-del" onclick="removeBlock(this)">✕ 削除</button>
                     <input type="text" class="p-name" placeholder="商品名" style="margin-bottom:12px; font-weight:900;">
                     <div class="grid-4">
                         <input type="number" class="p-deliv" placeholder="納品数">
@@ -158,6 +187,7 @@
                 <div class="flex-inputs intro-block">
                     <input type="text" class="i-name" placeholder="商品名">
                     <input type="text" class="i-code" placeholder="商品コード(6桁)" maxlength="6">
+                    <button type="button" class="btn-del-inline" onclick="removeBlock(this)">✕</button>
                 </div>
             </div>
             <button type="button" class="btn-add" onclick="addIntroItem()">＋ 確認単品を追加</button>
@@ -165,6 +195,7 @@
             <div class="section-title">⑤ セール販売状況</div>
             <div id="sale-container">
                 <div class="input-block sale-block">
+                <button type="button" class="btn-del" onclick="removeBlock(this)">✕ 削除</button>
                     <input type="text" class="sl-name" placeholder="セール名（例: おにぎり100円セール）" style="margin-bottom:12px; font-weight:900;">
                     <label>地区平均（販売数 / 金額 / 前年比）</label>
                     <div class="grid-3">
@@ -185,6 +216,7 @@
             <div class="section-title">⑥ 分類動向</div>
             <div id="category-container">
                 <div class="input-block category-block">
+                <button type="button" class="btn-del" onclick="removeBlock(this)">✕ 削除</button>
                     <input type="text" class="c-name" placeholder="分類名（例: 調理麺）" style="margin-bottom:12px; font-weight:900;">
                     <label>地区平均</label>
                     <div class="grid-4">
@@ -205,6 +237,8 @@
             <textarea id="other-notes" rows="4" placeholder="その他の共有事項を入力してください"></textarea>
             
             <button type="button" class="btn-generate" onclick="generateText()">✨ プレビューを作成 ✨</button>
+            <button type="button" class="btn-clear" onclick="clearInputs()">🧹 入力をクリア</button>
+            <div id="draft-note" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;"></div>
         </div>
     </div>
 
@@ -235,50 +269,73 @@
         }
     }
 
+    const PREFS = [["北海道","010000"],["青森県","020000"],["岩手県","030000"],["宮城県","040000"],["秋田県","050000"],["山形県","060000"],["福島県","070000"],["茨城県","080000"],["栃木県","090000"],["群馬県","100000"],["埼玉県","110000"],["千葉県","120000"],["東京都","130000"],["神奈川県","140000"],["新潟県","150000"],["富山県","160000"],["石川県","170000"],["福井県","180000"],["山梨県","190000"],["長野県","200000"],["岐阜県","210000"],["静岡県","220000"],["愛知県","230000"],["三重県","240000"],["滋賀県","250000"],["京都府","260000"],["大阪府","270000"],["兵庫県","280000"],["奈良県","290000"],["和歌山県","300000"],["鳥取県","310000"],["島根県","320000"],["岡山県","330000"],["広島県","340000"],["山口県","350000"],["徳島県","360000"],["香川県","370000"],["愛媛県","380000"],["高知県","390000"],["福岡県","400000"],["佐賀県","410000"],["長崎県","420000"],["熊本県","430000"],["大分県","440000"],["宮崎県","450000"],["鹿児島県","460000"],["沖縄県","470000"]];
+    let lastWeatherData = null, lastWeatherCode = null;
+
+    function localDateStr(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+
+    function applyWeather(data, idx) {
+        const areas = data[0].timeSeries[0].areas;
+        if (idx >= areas.length) idx = 0;
+        const a = areas[idx];
+        const w = a.weathers;
+        const targetWeather = w.length > 1 ? w[1] : w[0];
+        document.getElementById('weather-input').value = targetWeather.replace(/　/g, ' ');
+
+        const prefSel = document.getElementById('pref-select');
+        const prefName = prefSel.options[prefSel.selectedIndex] ? prefSel.options[prefSel.selectedIndex].text : '';
+        document.getElementById('location-label').textContent = `📍 ${prefName} ${a.area.name}`;
+
+        try {
+            const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+            const tomorrowStr = localDateStr(tomorrow);
+            const wk = data[1];
+            const defs = wk.timeSeries[0].timeDefines;
+            const fi = defs.findIndex(d => d.startsWith(tomorrowStr));
+            const tArea = wk.timeSeries[1].areas[0];
+            if (fi !== -1 && tArea.tempsMin[fi]) {
+                document.getElementById('temp-input').value = `最高${tArea.tempsMax[fi]}℃ / 最低${tArea.tempsMin[fi]}℃`;
+                document.getElementById('temp-point-note').textContent = `※気温は${tArea.area.name}地点の予報です`;
+                return;
+            }
+            throw new Error('weekly temps not found');
+        } catch(e) {
+            try {
+                const st = data[0].timeSeries[2].areas[0].temps;
+                if (st && st.length >= 2) {
+                    document.getElementById('temp-input').value = `最高${st[st.length-1]}℃ / 最低${st[st.length-2]}℃`;
+                    document.getElementById('temp-point-note').textContent = `※気温は${data[0].timeSeries[2].areas[0].area.name}地点の予報です`;
+                }
+            } catch(e2) { console.warn("気温取得エラー", e2); }
+        }
+    }
+
     async function fetchWeather() {
         const btn = document.querySelector('.btn-get');
         const originalText = btn.innerText;
         btn.innerText = '🔄 取得中...';
-        
-        const areaCode = "080000"; // 茨城県
-        const url = `https://www.jma.go.jp/bosai/forecast/data/forecast/${areaCode}.json`;
-        
+
+        const code = document.getElementById('pref-select').value;
+        const url = `https://www.jma.go.jp/bosai/forecast/data/forecast/${code}.json`;
+
         try {
             const response = await fetch(url);
             const data = await response.json();
-            
-            const weathers = data[0].timeSeries[0].areas[0].weathers;
-            const targetWeather = weathers.length > 1 ? weathers[1] : weathers[0];
-            document.getElementById('weather-input').value = targetWeather.replace(/　/g, ' ');
+            lastWeatherData = data; lastWeatherCode = code;
 
-            try {
-                const weekTimeDefines = data[1].timeSeries[0].timeDefines;
-                const tempsMin = data[1].timeSeries[1].areas[0].tempsMin;
-                const tempsMax = data[1].timeSeries[1].areas[0].tempsMax;
-                
-                const tomorrow = new Date();
-                tomorrow.setDate(tomorrow.getDate() + 1);
-                const tomorrowStr = tomorrow.toISOString().split('T')[0];
-                
-                let foundIndex = -1;
-                for (let i = 0; i < weekTimeDefines.length; i++) {
-                    if (weekTimeDefines[i].startsWith(tomorrowStr)) { foundIndex = i; break; }
-                }
-                
-                if (foundIndex !== -1 && tempsMin[foundIndex]) {
-                    document.getElementById('temp-input').value = `最高${tempsMax[foundIndex]}℃ / 最低${tempsMin[foundIndex]}℃`;
-                } else {
-                    const shortTemps = data[0].timeSeries[2].areas[0].temps;
-                    if(shortTemps && shortTemps.length >= 2) {
-                         document.getElementById('temp-input').value = `最高${shortTemps[shortTemps.length-1]}℃ / 最低${shortTemps[shortTemps.length-2]}℃`;
-                    }
-                }
-            } catch(e) { console.warn("気温取得エラー", e); }
+            const areas = data[0].timeSeries[0].areas;
+            const areaSel = document.getElementById('area-select');
+            const savedArea = parseInt(localStorage.getItem('ofcl_area') || '0');
+            areaSel.innerHTML = areas.map((a, i) => `<option value="${i}">${a.area.name}</option>`).join('');
+            areaSel.value = String(savedArea < areas.length ? savedArea : 0);
+
+            applyWeather(data, parseInt(areaSel.value));
+            saveRegion();
 
             btn.innerText = '✅ 完了！';
             btn.style.backgroundColor = '#F37021';
-            setTimeout(() => { 
-                btn.innerText = originalText; 
+            setTimeout(() => {
+                btn.innerText = originalText;
                 btn.style.backgroundColor = '';
             }, 2000);
         } catch (error) {
@@ -287,10 +344,16 @@
         }
     }
 
+    function saveRegion() {
+        localStorage.setItem('ofcl_pref', document.getElementById('pref-select').value);
+        localStorage.setItem('ofcl_area', document.getElementById('area-select').value);
+    }
+
     function addNewProduct() {
         const container = document.getElementById('new-products-container');
         const html = `
             <div class="input-block product-block">
+                <button type="button" class="btn-del" onclick="removeBlock(this)">✕ 削除</button>
                 <input type="text" class="p-name" placeholder="商品名" style="margin-bottom:12px; font-weight:900;">
                 <div class="grid-4">
                     <input type="number" class="p-deliv" placeholder="納品数">
@@ -311,6 +374,7 @@
             <div class="flex-inputs intro-block">
                 <input type="text" class="i-name" placeholder="商品名">
                 <input type="text" class="i-code" placeholder="商品コード(6桁)" maxlength="6">
+                    <button type="button" class="btn-del-inline" onclick="removeBlock(this)">✕</button>
             </div>`;
         container.insertAdjacentHTML('beforeend', html);
     }
@@ -319,6 +383,7 @@
         const container = document.getElementById('sale-container');
         const html = `
             <div class="input-block sale-block">
+                <button type="button" class="btn-del" onclick="removeBlock(this)">✕ 削除</button>
                 <input type="text" class="sl-name" placeholder="セール名" style="margin-bottom:12px; font-weight:900;">
                 <label>地区平均（販売数 / 金額 / 前年比）</label>
                 <div class="grid-3">
@@ -340,6 +405,7 @@
         const container = document.getElementById('category-container');
         const html = `
             <div class="input-block category-block">
+                <button type="button" class="btn-del" onclick="removeBlock(this)">✕ 削除</button>
                 <input type="text" class="c-name" placeholder="分類名" style="margin-bottom:12px; font-weight:900;">
                 <label>地区平均</label>
                 <div class="grid-4">
@@ -353,14 +419,149 @@
         container.insertAdjacentHTML('beforeend', html);
     }
 
+    const DIALECTS = {
+        mito: {
+            greet: n => n ? `おはようごぜぇます、${n}だっぺ。\n最新の数字と共有事項を送るかんな。よーく見でくれよな。\n\n` : "おはようごぜぇますだっぺ。\n最新の数字と共有事項を送るかんな。よーく見でくれよな。\n\n",
+            h: { weather: "明日の天気だっぺ", results: "昨日の実績だっぺ", products: "新商品がどんげ売れてっか", intro: "【いれでっか確認するやつ】", sale: "セールの状況だっぺ", category: "分類の動きだかんな", order: "発注の確認だっぺ", other: "その他の確認事項だっぺ" },
+            suffix: "（ってことだっぺ！）",
+            close: "今日も一日よろしく頼むかんな！がんばっぺ！"
+        },
+        sapporo: {
+            greet: n => n ? `おはようございます、${n}だべさ。\n最新の数字と共有事項を送るべ。しっかと見てくなさい。\n\n` : "おはようございますだべさ。\n最新の数字と共有事項を送るべ。しっかと見てくなさい。\n\n",
+            h: { weather: "明日の天気だべさ", results: "昨日の実績だべさ", products: "新商品の売れ行きだべさ", intro: "【導入確認するやつだべさ】", sale: "セールの状況だべさ", category: "分類の動きだべさ", order: "発注の確認だべさ", other: "その他の確認だべさ" },
+            suffix: "（ってことだべさ！）",
+            close: "今日も一日よろしく頼むべさ！がんばるべ！"
+        },
+        sendai: {
+            greet: n => n ? `おはようございます、${n}だっちゃ。\n最新の数字と共有事項を送っから、よく見てけらい。\n\n` : "おはようございますだっちゃ。\n最新の数字と共有事項を送っから、よく見てけらい。\n\n",
+            h: { weather: "明日の天気だっちゃ", results: "昨日の実績だっちゃ", products: "新商品の売れ行きだっちゃ", intro: "【導入確認するやつだっちゃ】", sale: "セールの状況だっちゃ", category: "分類の動きだっちゃ", order: "発注の確認だっちゃ", other: "その他の確認だっちゃ" },
+            suffix: "（ってことだっちゃ！）",
+            close: "今日も一日よろしく頼むっちゃ！がんばっぺす！"
+        },
+        nagoya: {
+            greet: n => n ? `おはようございます、${n}だがね。\n最新の数字と共有事項を送るで、よう見てちょうだい。\n\n` : "おはようございますだがね。\n最新の数字と共有事項を送るで、よう見てちょうだい。\n\n",
+            h: { weather: "明日の天気だがね", results: "昨日の実績だがね", products: "新商品の売れ行きだがね", intro: "【導入確認するやつだがね】", sale: "セールの状況だがね", category: "分類の動きだがね", order: "発注の確認だがね", other: "その他の確認だがね" },
+            suffix: "（ってことだがね！）",
+            close: "今日も一日よろしく頼むでね！がんばろまい！"
+        },
+        osaka: {
+            greet: n => n ? `おはようございます、${n}やで。\n最新の数字と共有事項を送るさかい、よう見てな。\n\n` : "おはようございますやで。\n最新の数字と共有事項を送るさかい、よう見てな。\n\n",
+            h: { weather: "明日の天気やで", results: "昨日の実績やで", products: "新商品、どんだけ売れてんねん", intro: "【導入確認するやつやで】", sale: "セールの状況やで", category: "分類の動きやで", order: "発注の確認やで", other: "その他の確認やで" },
+            suffix: "（ってことやで！）",
+            close: "今日も一日よろしゅう頼むで！がんばろな！"
+        },
+        hakata: {
+            greet: n => n ? `おはようございます、${n}ばい。\n最新の数字と共有事項ば送るけん、よう見てね。\n\n` : "おはようございますばい。\n最新の数字と共有事項ば送るけん、よう見てね。\n\n",
+            h: { weather: "明日の天気ばい", results: "昨日の実績ばい", products: "新商品の売れ行きばい", intro: "【導入確認するやつばい】", sale: "セールの状況ばい", category: "分類の動きばい", order: "発注の確認ばい", other: "その他の確認ばい" },
+            suffix: "（ってことばい！）",
+            close: "今日も一日よろしく頼むけん！がんばるばい！"
+        },
+        naha: {
+            greet: n => n ? `はいさい、${n}やいびーん。\n最新の数字と共有事項を送るから、よく見てくみそーれ。\n\n` : "はいさい、やいびーん。\n最新の数字と共有事項を送るから、よく見てくみそーれ。\n\n",
+            h: { weather: "明日の天気やいびーん", results: "昨日の実績やいびーん", products: "新商品の売れ行きやいびーん", intro: "【導入確認するやつやいびーん】", sale: "セールの状況やいびーん", category: "分類の動きやいびーん", order: "発注の確認やいびーん", other: "その他の確認やいびーん" },
+            suffix: "（ってことやいびーん！）",
+            close: "今日も一日よろしくお願いしみそーれ！ちばりよー！"
+        }
+    };
+
+    function updateBrand() {
+        const name = (document.getElementById('ofc-name').value || '').trim();
+        localStorage.setItem('ofcl_name', name);
+        document.title = name ? `店舗向けLINE発信ツール（${name}OFC版）` : '店舗向けLINE発信ツール';
+        document.getElementById('brand-preview').textContent = name ? `文面の冒頭とタイトルは「${name}」名義になります` : '名前を入れると、文面の冒頭があなたの名前になります';
+    }
+
+    (function initSettings() {
+        const prefSel = document.getElementById('pref-select');
+        prefSel.innerHTML = PREFS.map(p => `<option value="${p[1]}">${p[0]}</option>`).join('');
+        const savedPref = localStorage.getItem('ofcl_pref');
+        prefSel.value = (savedPref && PREFS.some(p => p[1] === savedPref)) ? savedPref : '080000';
+        const savedName = localStorage.getItem('ofcl_name');
+        if (savedName) document.getElementById('ofc-name').value = savedName;
+        const savedDialect = localStorage.getItem('ofcl_dialect');
+        if (savedDialect && DIALECTS[savedDialect]) document.getElementById('dialect-select').value = savedDialect;
+        document.getElementById('location-label').textContent = `📍 ${prefSel.options[prefSel.selectedIndex].text}（地域は天気取得後に選べます）`;
+        updateBrand();
+        document.getElementById('ofc-name').addEventListener('input', updateBrand);
+        document.getElementById('dialect-select').addEventListener('change', e => localStorage.setItem('ofcl_dialect', e.target.value));
+        prefSel.addEventListener('change', () => {
+            localStorage.setItem('ofcl_area', '0');
+            document.getElementById('area-select').innerHTML = '<option value="0">地域（取得後に選べます）</option>';
+            document.getElementById('location-label').textContent = `📍 ${prefSel.options[prefSel.selectedIndex].text}（地域は天気取得後に選べます）`;
+            saveRegion();
+        });
+        document.getElementById('area-select').addEventListener('change', e => {
+            saveRegion();
+            if (lastWeatherData && lastWeatherCode === prefSel.value) applyWeather(lastWeatherData, parseInt(e.target.value));
+        });
+    })();
+
+    function removeBlock(btn) {
+        const block = btn.closest('.product-block, .intro-block, .sale-block, .category-block');
+        if (block) { block.remove(); saveDraft(); }
+    }
+
+    const DRAFT_KEY = 'ofcl_draft_v1';
+    let draftTimer = null;
+    function saveDraft() {
+        clearTimeout(draftTimer);
+        draftTimer = setTimeout(() => {
+            const fixed = {};
+            ['weather-input','temp-input','weather-comment','dist-sales','dist-cust','dist-yoy','sub-sales','sub-cust','sub-yoy','order-notes','other-notes'].forEach(id => { fixed[id] = document.getElementById(id).value; });
+            const grab = (sel, fields) => Array.from(document.querySelectorAll(sel)).map(b => { const o = {}; fields.forEach(f => { const el = b.querySelector('.' + f); o[f] = el ? el.value : ''; }); return o; });
+            const data = { date: localDateStr(new Date()), fixed: fixed, ura: document.getElementById('ura-mode').checked,
+                products: grab('.product-block', ['p-name','p-deliv','p-sales','p-rate-type','p-rate-val']),
+                intros: grab('.intro-block', ['i-name','i-code']),
+                sales: grab('.sale-block', ['sl-name','sl-d-qty','sl-d-amt','sl-d-yoy','sl-s-qty','sl-s-amt','sl-s-yoy']),
+                categories: grab('.category-block', ['c-name','c-deliv','c-sales','c-yoy','c-oos','c-comment']) };
+            try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); } catch(e) {}
+        }, 300);
+    }
+
+    function setBlocks(sel, items, addFn, fields) {
+        let blocks = Array.from(document.querySelectorAll(sel));
+        while (blocks.length < items.length) { addFn(); blocks = Array.from(document.querySelectorAll(sel)); }
+        while (blocks.length > Math.max(items.length, 1)) { blocks[blocks.length - 1].remove(); blocks = Array.from(document.querySelectorAll(sel)); }
+        blocks.forEach((b, i) => { if (items[i]) fields.forEach(f => { const el = b.querySelector('.' + f); if (el) el.value = items[i][f] ?? ''; }); });
+    }
+
+    function restoreDraft() {
+        let data = null;
+        try { data = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch(e) {}
+        if (!data) return;
+        Object.entries(data.fixed || {}).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
+        document.getElementById('ura-mode').checked = !!data.ura;
+        setBlocks('.product-block', data.products || [], addNewProduct, ['p-name','p-deliv','p-sales','p-rate-type','p-rate-val']);
+        setBlocks('.intro-block', data.intros || [], addIntroItem, ['i-name','i-code']);
+        setBlocks('.sale-block', data.sales || [], addSale, ['sl-name','sl-d-qty','sl-d-amt','sl-d-yoy','sl-s-qty','sl-s-amt','sl-s-yoy']);
+        setBlocks('.category-block', data.categories || [], addCategory, ['c-name','c-deliv','c-sales','c-yoy','c-oos','c-comment']);
+        if (data.date && data.date !== localDateStr(new Date())) {
+            document.getElementById('draft-note').textContent = `※${data.date}の下書きを復元しています。今日の内容に直すか、「入力をクリア」してください`;
+        }
+    }
+
+    function clearInputs() {
+        if (!confirm('入力内容をすべてクリアしますか？（名前・地域・方言の設定は残ります）')) return;
+        localStorage.removeItem(DRAFT_KEY);
+        location.reload();
+    }
+
+    document.addEventListener('input', saveDraft);
+    document.addEventListener('change', saveDraft);
+    restoreDraft();
+
     function generateText() {
         const isUra = document.getElementById('ura-mode').checked;
         let template = "";
         
-        if (isUra) {
-            template += "おはようごぜぇます、綿谷だっぺ。\n最新の数字と共有事項を送るかんな。よーく見でくれよな。\n\n";
+        const ofcName = (document.getElementById('ofc-name').value || '').trim();
+        const pack = isUra ? (DIALECTS[document.getElementById('dialect-select').value] || DIALECTS.mito) : null;
+        if (pack) {
+            template += pack.greet(ofcName);
+        } else if (ofcName) {
+            template += `おはようございます、${ofcName}です。\n最新の数値と共有事項をお送りします。\n\n`;
         } else {
-            template += "おはようございます、綿谷です。\n最新の数値と共有事項をお送りします。\n\n";
+            template += "おはようございます。\n最新の数値と共有事項をお送りします。\n\n";
         }
 
         const weather = document.getElementById('weather-input').value;
@@ -368,13 +569,13 @@
         const wComment = document.getElementById('weather-comment').value;
 
         if (weather || temp || wComment) {
-            const h1 = isUra ? "明日の天気だっぺ" : "明日の天候";
+            const h1 = pack ? pack.h.weather : "明日の天候";
             template += `■ ${h1}\n`;
             if (weather || temp) {
                 template += `[予報] ${weather || ''} ${temp ? '(' + temp + ')' : ''}\n`;
             }
             if (wComment) {
-                template += `💡 ${wComment}${isUra ? '（ってことだっぺ！）' : ''}\n`;
+                template += `💡 ${wComment}${pack ? pack.suffix : ''}\n`;
             }
             template += `\n`;
         }
@@ -387,7 +588,7 @@
         const subYoy = document.getElementById('sub-yoy').value;
 
         if (distSales || distCust || distYoy || subSales || subCust || subYoy) {
-            const h2 = isUra ? "昨日の実績だっぺ" : "昨日実績";
+            const h2 = pack ? pack.h.results : "昨日実績";
             template += `■ ${h2}\n`;
             
             let dParts = [];
@@ -441,8 +642,8 @@
         });
 
         if (prodText || introText) {
-            const h4 = isUra ? "新商品がどんげ売れてっか" : "新商品動向";
-            const h4_sub = isUra ? "【いれでっか確認するやつ】" : "【導入確認単品】";
+            const h4 = pack ? pack.h.products : "新商品動向";
+            const h4_sub = pack ? pack.h.intro : "【導入確認単品】";
             template += `■ ${h4}\n` + prodText;
             if (introText) template += `${h4_sub}\n` + introText;
             template += "\n";
@@ -487,7 +688,7 @@
             }
         });
         if (saleText) {
-            const h5 = isUra ? "セールの状況だっぺ" : "セール販売状況";
+            const h5 = pack ? pack.h.sale : "セール販売状況";
             template += `■ ${h5}\n` + saleText + "\n";
         }
 
@@ -514,31 +715,27 @@
                     catText += "\n";
                 }
 
-                if (cmt) catText += `💡 ${cmt}${isUra ? '（ってことだっぺ！）' : ''}\n`;
+                if (cmt) catText += `💡 ${cmt}${pack ? pack.suffix : ''}\n`;
             }
         });
         if (catText) {
-            const h6 = isUra ? "分類の動きだかんな" : "分類動向";
+            const h6 = pack ? pack.h.category : "分類動向";
             template += `■ ${h6}\n` + catText + "\n";
         }
 
         const orderNotes = document.getElementById('order-notes').value;
         if (orderNotes) {
-            const h7 = isUra ? "発注の確認だっぺ" : "発注確認事項";
+            const h7 = pack ? pack.h.order : "発注確認事項";
             template += `■ ${h7}\n` + orderNotes + "\n\n";
         }
 
         const otherNotes = document.getElementById('other-notes').value;
         if (otherNotes) {
-            const h8 = isUra ? "その他の確認事項だっぺ" : "その他・確認事項";
+            const h8 = pack ? pack.h.other : "その他・確認事項";
             template += `■ ${h8}\n` + otherNotes + "\n\n";
         }
 
-        if (isUra) {
-            template += "今日も一日よろしく頼むかんな！がんばっぺ！";
-        } else {
-            template += "本日もよろしくお願いいたします！";
-        }
+        template += pack ? pack.close : "本日もよろしくお願いいたします！";
 
         document.getElementById('output-text').value = template;
         
